@@ -1,0 +1,51 @@
+{
+    "name": "agilepixel/craft-alls-well",
+    "description": "Connects a Craft CMS site to All's Well: reports its versions, plugins, administrators and security checks every hour.",
+    "type": "craft-plugin",
+    "license": "MIT",
+    "keywords": ["craft", "cms", "craftcms", "craft-plugin", "uptime", "monitoring", "security", "health"],
+    "homepage": "https://alls-well.io",
+    "authors": [
+        {
+            "name": "Agile Pixel",
+            "email": "hello@alls-well.io",
+            "homepage": "https://agilepixel.io"
+        }
+    ],
+    "support": {
+        "email": "hello@alls-well.io",
+        "issues": "https://github.com/agilepixel/craft-alls-well/issues",
+        "source": "https://github.com/agilepixel/craft-alls-well",
+        "docs": "https://github.com/agilepixel/craft-alls-well/blob/main/README.md"
+    },
+    "require": {
+        "php": "^8.2",
+        "agilepixel/alls-well-php": "^1.1",
+        "craftcms/cms": "^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "AgilePixel\\CraftAllsWell\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AgilePixel\\CraftAllsWell\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "handle": "alls-well",
+        "name": "All's Well",
+        "developer": "Agile Pixel",
+        "developerUrl": "https://alls-well.io",
+        "documentationUrl": "https://github.com/agilepixel/craft-alls-well/blob/main/README.md",
+        "class": "AgilePixel\\CraftAllsWell\\Plugin",
+        "laravel": {
+            "dont-discover": ["agilepixel/alls-well-php"]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}

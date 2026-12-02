@@ -1,0 +1,170 @@
+{#- Craft's own field macros speak the control panel's language, and this screen is English. -#}
+{#- Commands are given in backticks. -#}
+{% macro words(text) %}{{ text|e|replace('/`([^`]+)`/', '<code dir="ltr">$1</code>')|raw }}{% endmacro %}
+
+{% macro button(label, class, name, value, describedBy) %}
+    {{ tag('button', {type: 'submit', class: ['btn', class ?? null]|filter, name: name ?? false, value: value ?? false, aria: {describedby: describedBy ?? false}, text: label}) }}
+{% endmacro %}
+
+{% macro open(action) %}
+    {{ csrfInput() }}
+    {{ actionInput('alls-well/connection/' ~ action) }}
+{% endmacro %}
+
+{% css %}
+    #alls-well { max-width: 44rem; }
+    #alls-well h2 { margin-block: 0 .5rem; }
+    #alls-well section + section, #alls-well section + details, #alls-well details + section, #alls-well details + details { margin-block-start: 2rem; }
+    #alls-well form { margin-block: 0; }
+    #alls-well .aw-state { display: flex; align-items: center; gap: .5rem; }
+    #alls-well .aw-note { border-inline-start: 4px solid #b91c1c; padding: .5rem 1rem; margin-block: 0 1.5rem; background: #fef2f2; color: #1f2933; }
+    #alls-well .aw-note p { margin-block: 0; }
+    #alls-well .aw-quiet { border-color: #1d4ed8; background: #eff6ff; }
+    #alls-well .aw-note + .aw-note { margin-block-start: -.5rem; }
+    #alls-well .aw-urgent { border-inline-start: 4px solid #b45309; padding-inline-start: 1rem; }
+    #alls-well dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; margin-block: 1rem 1.5rem; }
+    #alls-well dt { font-weight: bold; }
+    #alls-well dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+    #alls-well dd a { display: inline-block; padding-block: .2rem; }
+    #alls-well .aw-buttons { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-block: 1rem .5rem; }
+    #alls-well details > summary { cursor: pointer; padding-block: .375rem; width: fit-content; }
+    #alls-well details > div { margin-block-start: 1rem; }
+    @media (max-width: 30rem) {
+        #alls-well dl { grid-template-columns: 1fr; gap: 0; }
+        #alls-well dd { margin-block-end: .5rem; }
+    }
+{% endcss %}
+
+{% set tones = {good: 'green', warning: 'orange', bad: 'red', off: 'disabled'} %}
+
+{% macro cron(view, cronLine, command) %}
+    <section class="{{ view.isStepUrgent ? 'aw-urgent' }}" aria-labelledby="alls-well-cron">
+        <h2 id="alls-well-cron">Set up cron</h2>
+        <p>{{ _self.words(view.step) }}</p>
+        <div class="field">
+            <div class="heading"><label for="alls-well-cron-line">Add this line to the server's crontab</label></div>
+            <div class="input ltr"><textarea id="alls-well-cron-line" class="text fullwidth code" rows="2" readonly spellcheck="false">{{ cronLine }}</textarea></div>
+        </div>
+        <p>Where the host has a scheduler of its own, have it run <code dir="ltr">{{ command }}</code> every hour instead.</p>
+    </section>
+{% endmacro %}
+
+<div id="alls-well" lang="en" dir="ltr">
+    {% if outcome %}
+        <div class="aw-note {{ outcome.isFailure ? '' : 'aw-quiet' }}" role="{{ outcome.isFailure ? 'alert' : 'status' }}"><p>{{ _self.words(outcome.text) }}</p></div>
+    {% endif %}
+
+    <section aria-labelledby="alls-well-state">
+        <h2 id="alls-well-state" class="aw-state"><span class="status {{ tones[view.tone] }}" aria-hidden="true"></span> {{ view.headline }}</h2>
+
+        {% for problem in view.problems %}
+            <div class="aw-note"><p>{{ _self.words(problem) }}</p></div>
+        {% endfor %}
+        {% if view.explanation %}
+            <p>{{ _self.words(view.explanation) }}</p>
+        {% endif %}
+
+        <dl>
+            {% for fact in view.facts %}
+                <dt>{{ fact.label }}</dt>
+                <dd>
+                    {%- if fact.url %}<a href="{{ fact.url }}" rel="noopener">{{ fact.text }}</a>
+                    {%- elseif fact.at %}<time datetime="{{ fact.at|date('Y-m-d\\TH:i:s\\Z', 'UTC') }}">{{ fact.text }}</time>
+                    {%- else %}{{ _self.words(fact.text) }}
+                    {%- endif -%}
+                </dd>
+            {% endfor %}
+        </dl>
+    </section>
+
+    {% if view.isStepUrgent %}
+        {{ _self.cron(view, cronLine, command) }}
+    {% endif %}
+
+    {% if 'connect' in view.actions or 'enrol' in view.actions or 'credential' in view.actions or view.buttonProblem %}
+        <section aria-labelledby="alls-well-connect">
+            <h2 id="alls-well-connect">Connect</h2>
+
+            {% if 'enrol' in view.actions %}
+                <form method="post" accept-charset="UTF-8">
+                    {{ _self.open('resume') }}
+                    <div class="aw-buttons">{{ _self.button('Connect with ALLS_WELL_KEY') }}</div>
+                </form>
+            {% endif %}
+
+            {% if 'connect' in view.actions %}
+                <form method="post" accept-charset="UTF-8">
+                    {{ _self.open('start') }}
+                    <div class="aw-buttons">
+                        {{ _self.button("Connect to All's Well", 'submit', null, null, 'alls-well-connect-note') }}
+                        {{ _self.button("New to All's Well? Create a free account", null, 'signup', '1') }}
+                    </div>
+                    <p id="alls-well-connect-note">You'll sign in to {{ host }}, or create a free account, and come straight back.</p>
+                </form>
+            {% endif %}
+
+            {% if view.buttonProblem %}
+                <p>{{ _self.words(view.buttonProblem) }}</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if 'credential' in view.actions %}
+        <details {{ 'connect' not in view.actions ? 'open' }}>
+            <summary>Connect with a site token or enrolment key instead</summary>
+            <div>
+                <form method="post" accept-charset="UTF-8">
+                    {{ _self.open('credential') }}
+                    <div class="field">
+                        <div class="heading"><label for="alls-well-token">Site token or enrolment key</label></div>
+                        <div class="instructions" id="alls-well-token-note"><p>Copy the site token from the site's page in All's Well, or use your team's enrolment key from its Sites page. The key is used once and not kept.</p></div>
+                        <div class="input ltr"><input type="password" id="alls-well-token" class="text fullwidth" name="token" autocomplete="off" required aria-describedby="alls-well-token-note"></div>
+                    </div>
+                    <div class="aw-buttons">{{ _self.button('Connect') }}</div>
+                </form>
+            </div>
+        </details>
+    {% endif %}
+
+    {% if 'report' in view.actions or 'resume' in view.actions %}
+        <section aria-labelledby="alls-well-reporting">
+            <h2 id="alls-well-reporting">Reporting</h2>
+            {% for action, label in {report: 'Send a report now', resume: 'Turn reporting back on'} %}
+                {% if action in view.actions %}
+                    <form method="post" accept-charset="UTF-8">
+                        {{ _self.open(action) }}
+                        <div class="aw-buttons">{{ _self.button(label, 'submit') }}</div>
+                    </form>
+                {% endif %}
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if 'dismiss' in view.actions %}
+        <section aria-labelledby="alls-well-dismiss">
+            <h2 id="alls-well-dismiss">If you meant to delete it</h2>
+            <p id="alls-well-dismiss-note">Leave it disconnected. The alert goes, and nothing is sent until this site is connected again.</p>
+            <form method="post" accept-charset="UTF-8">
+                {{ _self.open('disconnect') }}
+                <div class="aw-buttons">{{ _self.button('Leave it disconnected', null, null, null, 'alls-well-dismiss-note') }}</div>
+            </form>
+        </section>
+    {% endif %}
+
+    {% if view.step and not view.isStepUrgent %}
+        {{ _self.cron(view, cronLine, command) }}
+    {% endif %}
+
+    {% if 'disconnect' in view.actions %}
+        <details>
+            <summary>Disconnect this site</summary>
+            <div>
+                <p id="alls-well-disconnect-note">All's Well will mark it Down and alert your team. The site stays in All's Well until it's deleted there.</p>
+                <form method="post" accept-charset="UTF-8">
+                    {{ _self.open('disconnect') }}
+                    <div class="aw-buttons">{{ _self.button('Disconnect', null, null, null, 'alls-well-disconnect-note') }}</div>
+                </form>
+            </div>
+        </details>
+    {% endif %}
+</div>
